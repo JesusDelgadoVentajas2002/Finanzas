@@ -317,6 +317,69 @@ def analyze_stock(ticker: str):
                     continue
         except Exception as e:
             pass
+        
+        # --- Historical Price Data (for chart) ---
+        historical_data = []
+        try:
+            # Get last year of data
+            hist_prices = hist[['Close']].tail(252)  # ~1 year of trading days
+            for date, row in hist_prices.iterrows():
+                historical_data.append({
+                    "date": date.strftime('%Y-%m-%d'),
+                    "price": round(row['Close'], 2)
+                })
+        except:
+            pass
+        
+        # --- Dividend Analysis ---
+        dividend_info = {
+            "yield": info.get('dividendYield'),
+            "payout_ratio": info.get('payoutRatio'),
+            "ex_dividend_date": info.get('exDividendDate'),
+            "dividend_rate": info.get('dividendRate'),
+            "five_year_avg_yield": info.get('fiveYearAvgDividendYield'),
+            "history": [],
+            "cagr": None
+        }
+        
+        try:
+            # Get dividend history
+            dividends = stock.dividends
+            if not dividends.empty:
+                # Last 12 dividends
+                recent_divs = dividends.tail(12)
+                for date, amount in recent_divs.items():
+                    dividend_info["history"].append({
+                        "date": date.strftime('%Y-%m-%d'),
+                        "amount": round(amount, 4)
+                    })
+                
+                # Calculate CAGR (5-year if available)
+                if len(dividends) > 1:
+                    try:
+                        # Get dividends from 5 years ago and recent
+                        five_years_ago = dividends[dividends.index < (dividends.index[-1] - pd.DateOffset(years=5))]
+                        if not five_years_ago.empty:
+                            old_div = five_years_ago.tail(4).sum()  # Annual div 5 years ago
+                            new_div = dividends.tail(4).sum()  # Recent annual div
+                            years = 5
+                            if old_div > 0:
+                                cagr = ((new_div / old_div) ** (1/years)) - 1
+                                dividend_info["cagr"] = round(cagr * 100, 2)  # As percentage
+                    except:
+                        pass
+        except:
+            pass
+        
+        # --- Earnings Date ---
+        earnings_date = None
+        try:
+            earnings_dates = info.get('earningsDate')
+            if earnings_dates:
+                # Get next earnings date
+                earnings_date = earnings_dates[0] if isinstance(earnings_dates, list) else earnings_dates
+        except:
+            pass
             
         return {
             "ticker": ticker.upper(),
@@ -358,7 +421,10 @@ def analyze_stock(ticker: str):
                 "conclusion": conclusion_text
             },
             "news": news_items,
-            "competitors": competitors
+            "competitors": competitors,
+            "historical_data": historical_data,
+            "dividend_info": dividend_info,
+            "earnings_date": earnings_date
         }
         
     except Exception as e:

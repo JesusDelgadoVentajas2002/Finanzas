@@ -5,9 +5,12 @@ const loading = document.getElementById('loading');
 const errorDiv = document.getElementById('error');
 const errorMessage = document.getElementById('errorMessage');
 const autocompleteDropdown = document.getElementById('autocompleteDropdown');
+const exportBtn = document.getElementById('exportBtn');
 
 let stockChart = null;
+let historicalChart = null;
 let debounceTimer;
+let currentData = null;
 
 searchBtn.addEventListener('click', handleSearch);
 tickerInput.addEventListener('keypress', (e) => {
@@ -66,14 +69,62 @@ document.addEventListener('click', (e) => {
     }
 });
 
+// PDF Export
+exportBtn.addEventListener('click', async () => {
+    if (!currentData) return;
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF();
+
+        // Title
+        pdf.setFontSize(20);
+        pdf.text(`${currentData.name} (${currentData.ticker})`, 20, 20);
+
+        // Price and Recommendation
+        pdf.setFontSize(12);
+        pdf.text(`Price: $${currentData.current_price.toFixed(2)} ${currentData.currency}`, 20, 30);
+        pdf.text(`Recommendation: ${currentData.analysis.recommendation}`, 20, 37);
+
+        // Key Metrics
+        pdf.setFontSize(14);
+        pdf.text('Key Metrics', 20, 50);
+        pdf.setFontSize(10);
+        let y = 57;
+        pdf.text(`Market Cap: ${fmtNum(currentData.fundamentals.market_cap)}`, 20, y);
+        y += 7;
+        pdf.text(`P/E Ratio: ${currentData.fundamentals.pe_ratio ? currentData.fundamentals.pe_ratio.toFixed(2) : 'N/A'}`, 20, y);
+        y += 7;
+        pdf.text(`Profit Margin: ${fmtPct(currentData.fundamentals.profit_margin)}`, 20, y);
+        y += 7;
+        pdf.text(`ROE: ${fmtPct(currentData.fundamentals.roe)}`, 20, y);
+
+        // Investment Thesis
+        y += 14;
+        pdf.setFontSize(14);
+        pdf.text('Investment Thesis', 20, y);
+        y += 7;
+        pdf.setFontSize(9);
+        const thesis = currentData.analysis.conclusion.replace(/\*\*/g, '');
+        const splitThesis = pdf.splitTextToSize(thesis, 170);
+        pdf.text(splitThesis, 20, y);
+
+        // Save
+        pdf.save(`${currentData.ticker}_Analysis.pdf`);
+    } catch (err) {
+        console.error('PDF export error:', err);
+        alert('Error generating PDF. Please try again.');
+    }
+});
+
 async function handleSearch() {
     const ticker = tickerInput.value.trim();
     if (!ticker) return;
 
-    // UI State
     dashboard.classList.add('hidden');
     errorDiv.classList.add('hidden');
     loading.classList.remove('hidden');
+    exportBtn.classList.add('hidden');
 
     try {
         const response = await fetch(`/api/analyze/${ticker}`);
@@ -81,13 +132,31 @@ async function handleSearch() {
             throw new Error(await response.text() || 'Failed to fetch data');
         }
         const data = await response.json();
+        currentData = data;
         renderDashboard(data);
+        exportBtn.classList.remove('hidden');
     } catch (err) {
         showError(err.message);
     } finally {
         loading.classList.add('hidden');
     }
 }
+
+// Helper functions
+const fmtNum = (num) => {
+    if (!num && num !== 0) return 'N/A';
+    if (num > 1e9) return (num / 1e9).toFixed(2) + 'B';
+    if (num > 1e6) return (num / 1e6).toFixed(2) + 'M';
+    return num.toLocaleString();
+};
+
+const fmtPct = (num) => num ? (num * 100).toFixed(2) + '%' : 'N/A';
+
+const fmtDate = (timestamp) => {
+    if (!timestamp) return 'N/A';
+    const date = new Date(timestamp * 1000);
+    return date.toLocaleDateString();
+};
 
 function renderDashboard(data) {
     dashboard.classList.remove('hidden');
@@ -112,15 +181,6 @@ function renderDashboard(data) {
     else if (rec.includes('SELL')) badge.classList.add('rec-sell');
     else badge.classList.add('rec-hold');
 
-    // Helper for formatting
-    const fmtNum = (num) => {
-        if (!num && num !== 0) return 'N/A';
-        if (num > 1e9) return (num / 1e9).toFixed(2) + 'B';
-        if (num > 1e6) return (num / 1e6).toFixed(2) + 'M';
-        return num.toLocaleString();
-    };
-    const fmtPct = (num) => num ? (num * 100).toFixed(2) + '%' : 'N/A';
-
     // Valuation
     document.getElementById('marketCap').textContent = fmtNum(data.fundamentals.market_cap);
     document.getElementById('peRatio').textContent = data.fundamentals.pe_ratio ? data.fundamentals.pe_ratio.toFixed(2) : 'N/A';
@@ -141,13 +201,16 @@ function renderDashboard(data) {
     document.getElementById('earnGrowth').textContent = fmtPct(data.fundamentals.earnings_growth);
     document.getElementById('high52').textContent = data.fundamentals.high_52w ? '$' + data.fundamentals.high_52w.toFixed(2) : 'N/A';
     document.getElementById('low52').textContent = data.fundamentals.low_52w ? '$' + data.fundamentals.low_52w.toFixed(2) : 'N/A';
-
-    // Indicators
     document.getElementById('rsiValue').textContent = data.indicators.rsi || 'N/A';
     document.getElementById('macdValue').textContent = data.indicators.macd ? data.indicators.macd.toFixed(2) : 'N/A';
-    document.getElementById('sma50Value').textContent = data.indicators.sma_50 || 'N/A';
 
-    // Conclusion / Thesis
+    // Historical Chart
+    renderHistoricalChart(data);
+
+    // Dividends
+    renderDividends(data);
+
+    // Conclusion
     let thesisHtml = data.analysis.conclusion.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     document.getElementById('investmentThesis').innerHTML = thesisHtml;
 
@@ -200,33 +263,38 @@ function renderDashboard(data) {
         compContainer.innerHTML = '<p style="color: var(--text-secondary);">No competitors found for this sector.</p>';
     }
 
-    renderChart(data);
+    // Important Dates
+    document.getElementById('earningsDate').textContent = data.earnings_date ? fmtDate(data.earnings_date) : 'N/A';
+    document.getElementById('exDivDate').textContent = data.dividend_info.ex_dividend_date ? fmtDate(data.dividend_info.ex_dividend_date) : 'N/A';
+    document.getElementById('analysisDate').textContent = new Date().toLocaleDateString();
 }
 
-function renderChart(data) {
-    const ctx = document.getElementById('stockChart').getContext('2d');
+function renderHistoricalChart(data) {
+    const ctx = document.getElementById('historicalChart').getContext('2d');
 
-    if (stockChart) {
-        stockChart.destroy();
+    if (historicalChart) {
+        historicalChart.destroy();
     }
 
-    stockChart = new Chart(ctx, {
-        type: 'bar',
+    if (!data.historical_data || data.historical_data.length === 0) {
+        return;
+    }
+
+    const labels = data.historical_data.map(d => d.date);
+    const prices = data.historical_data.map(d => d.price);
+
+    historicalChart = new Chart(ctx, {
+        type: 'line',
         data: {
-            labels: ['Current Price', 'SMA 50', 'SMA 200'],
+            labels: labels,
             datasets: [{
-                label: 'Price Levels',
-                data: [
-                    data.current_price,
-                    data.indicators.sma_50,
-                    data.indicators.sma_200
-                ],
-                backgroundColor: [
-                    '#3b82f6',
-                    '#10b981',
-                    '#f59e0b'
-                ],
-                borderWidth: 0
+                label: 'Price',
+                data: prices,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.1
             }]
         },
         options: {
@@ -236,10 +304,9 @@ function renderChart(data) {
                 legend: {
                     display: false
                 },
-                title: {
-                    display: true,
-                    text: 'Price vs Moving Averages',
-                    color: '#94a3b8'
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
                 }
             },
             scales: {
@@ -249,7 +316,10 @@ function renderChart(data) {
                         color: 'rgba(255, 255, 255, 0.1)'
                     },
                     ticks: {
-                        color: '#94a3b8'
+                        color: '#94a3b8',
+                        callback: function (value) {
+                            return '$' + value.toFixed(2);
+                        }
                     }
                 },
                 x: {
@@ -257,12 +327,46 @@ function renderChart(data) {
                         display: false
                     },
                     ticks: {
-                        color: '#94a3b8'
+                        color: '#94a3b8',
+                        maxTicksLimit: 8
                     }
                 }
             }
         }
     });
+}
+
+function renderDividends(data) {
+    const divInfo = data.dividend_info;
+    const divSection = document.getElementById('dividendSection');
+
+    // Hide section if no dividend data
+    if (!divInfo.yield && !divInfo.dividend_rate) {
+        divSection.style.display = 'none';
+        return;
+    }
+
+    divSection.style.display = 'block';
+
+    // Dividend Metrics
+    document.getElementById('divYield').textContent = divInfo.yield ? (divInfo.yield * 100).toFixed(2) + '%' : 'N/A';
+    document.getElementById('payoutRatio').textContent = divInfo.payout_ratio ? (divInfo.payout_ratio * 100).toFixed(2) + '%' : 'N/A';
+    document.getElementById('divRate').textContent = divInfo.dividend_rate ? '$' + divInfo.dividend_rate.toFixed(2) : 'N/A';
+    document.getElementById('fiveYrYield').textContent = divInfo.five_year_avg_yield ? (divInfo.five_year_avg_yield * 100).toFixed(2) + '%' : 'N/A';
+    document.getElementById('divCAGR').textContent = divInfo.cagr ? divInfo.cagr.toFixed(2) + '%' : 'N/A';
+
+    // Dividend History
+    const historyContainer = document.getElementById('dividendHistory');
+    if (divInfo.history && divInfo.history.length > 0) {
+        historyContainer.innerHTML = divInfo.history.map(div => `
+            <div class="dividend-item">
+                <span class="dividend-date">${div.date}</span>
+                <span class="dividend-amount">$${div.amount.toFixed(4)}</span>
+            </div>
+        `).join('');
+    } else {
+        historyContainer.innerHTML = '<p style="color: var(--text-secondary);">No dividend history available.</p>';
+    }
 }
 
 function showError(msg) {

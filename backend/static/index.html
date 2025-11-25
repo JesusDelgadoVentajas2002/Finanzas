@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 
 <body>
@@ -18,14 +20,17 @@
             <div class="logo">InvestAI</div>
             <div class="search-container">
                 <div class="search-wrapper">
-                    <input type="text" id="tickerInput" placeholder="Enter Ticker (e.g., AAPL)..." autocomplete="off">
+                    <input type="text" id="tickerInput" placeholder="Search by ticker or company name..."
+                        autocomplete="off">
                     <div id="autocompleteDropdown" class="autocomplete-dropdown hidden"></div>
                 </div>
                 <button id="searchBtn">Analyze</button>
+                <button id="exportBtn" class="export-btn hidden">📄 Export PDF</button>
             </div>
         </header>
 
         <main id="dashboard" class="hidden">
+            <!-- Hero Section -->
             <div class="hero-section">
                 <div class="stock-header">
                     <h1 id="stockName">Apple Inc.</h1>
@@ -38,128 +43,195 @@
                         <span id="stockIndustry" class="badge-outline">Consumer Electronics</span>
                     </div>
                 </div>
-                <div class="recommendation-badge" id="recommendationBadge">
-                    HOLD
-                </div>
+                <div class="recommendation-badge" id="recommendationBadge">HOLD</div>
             </div>
 
-            <div class="profile-section card mb-2">
-                <h3>Company Profile</h3>
-                <p id="stockSummary">Loading profile...</p>
-            </div>
-
-            <div class="grid-container-3">
+            <!-- Company Profile -->
+            <section class="section">
+                <h2 class="section-title">📋 Company Profile</h2>
                 <div class="card">
-                    <h3>Valuation</h3>
-                    <div class="indicator-row">
-                        <span>Market Cap</span>
-                        <span id="marketCap" class="value">--</span>
+                    <p id="stockSummary">Loading profile...</p>
+                </div>
+            </section>
+
+            <!-- Key Metrics -->
+            <section class="section">
+                <h2 class="section-title">📊 Key Financial Metrics</h2>
+                <div class="grid-container-3">
+                    <div class="card">
+                        <h3>Valuation</h3>
+                        <div class="indicator-row">
+                            <span>Market Cap</span>
+                            <span id="marketCap" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Trailing P/E</span>
+                            <span id="peRatio" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Forward P/E</span>
+                            <span id="forwardPe" class="value">--</span>
+                        </div>
                     </div>
-                    <div class="indicator-row">
-                        <span>Trailing P/E</span>
-                        <span id="peRatio" class="value">--</span>
+
+                    <div class="card">
+                        <h3>Profitability</h3>
+                        <div class="indicator-row">
+                            <span>Profit Margin</span>
+                            <span id="profitMargin" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>ROE</span>
+                            <span id="roe" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>EBITDA Margin</span>
+                            <span id="ebitdaMargin" class="value">--</span>
+                        </div>
                     </div>
-                    <div class="indicator-row">
-                        <span>Forward P/E</span>
-                        <span id="forwardPe" class="value">--</span>
+
+                    <div class="card">
+                        <h3>Financial Health</h3>
+                        <div class="indicator-row">
+                            <span>Debt/Equity</span>
+                            <span id="debtToEquity" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Current Ratio</span>
+                            <span id="currentRatio" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Free Cash Flow</span>
+                            <span id="freeCashFlow" class="value">--</span>
+                        </div>
                     </div>
                 </div>
+            </section>
 
+            <!-- Historical Performance -->
+            <section class="section">
+                <h2 class="section-title">📈 Historical Performance</h2>
+                <div class="grid-container">
+                    <div class="card chart-card">
+                        <h3>Price Chart (1 Year)</h3>
+                        <div class="chart-container-small">
+                            <canvas id="historicalChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Growth & Market Data</h3>
+                        <div class="indicator-row">
+                            <span>Revenue Growth</span>
+                            <span id="revGrowth" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Earnings Growth</span>
+                            <span id="earnGrowth" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>52W High</span>
+                            <span id="high52" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>52W Low</span>
+                            <span id="low52" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>RSI (14)</span>
+                            <span id="rsiValue" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>MACD</span>
+                            <span id="macdValue" class="value">--</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dividend Analysis -->
+            <section class="section" id="dividendSection">
+                <h2 class="section-title">💰 Dividend Analysis</h2>
+                <div class="grid-container">
+                    <div class="card">
+                        <h3>Dividend Metrics</h3>
+                        <div class="indicator-row">
+                            <span>Dividend Yield</span>
+                            <span id="divYield" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Payout Ratio</span>
+                            <span id="payoutRatio" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>Annual Dividend</span>
+                            <span id="divRate" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>5Y Avg Yield</span>
+                            <span id="fiveYrYield" class="value">--</span>
+                        </div>
+                        <div class="indicator-row">
+                            <span>5Y CAGR</span>
+                            <span id="divCAGR" class="value">--</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Dividend History (Last 12)</h3>
+                        <div id="dividendHistory" class="dividend-history">
+                            Loading...
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Investment Thesis -->
+            <section class="section">
+                <h2 class="section-title">📝 Investment Thesis & Conclusion</h2>
                 <div class="card">
-                    <h3>Profitability</h3>
-                    <div class="indicator-row">
-                        <span>Profit Margin</span>
-                        <span id="profitMargin" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>ROE</span>
-                        <span id="roe" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>EBITDA Margin</span>
-                        <span id="ebitdaMargin" class="value">--</span>
+                    <div class="thesis-content" id="investmentThesis">
+                        Loading analysis...
                     </div>
                 </div>
+            </section>
 
+            <!-- Recent News -->
+            <section class="section">
+                <h2 class="section-title">📰 Recent News & Sentiment</h2>
                 <div class="card">
-                    <h3>Financial Health</h3>
-                    <div class="indicator-row">
-                        <span>Debt/Equity</span>
-                        <span id="debtToEquity" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>Current Ratio</span>
-                        <span id="currentRatio" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>Free Cash Flow</span>
-                        <span id="freeCashFlow" class="value">--</span>
+                    <div id="newsContainer" class="news-container">
+                        Loading news...
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="grid-container">
+            <!-- Competitor Comparison -->
+            <section class="section">
+                <h2 class="section-title">🏢 Competitor Comparison</h2>
                 <div class="card">
-                    <h3>Growth & Market</h3>
-                    <div class="indicator-row">
-                        <span>Revenue Growth</span>
-                        <span id="revGrowth" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>Earnings Growth</span>
-                        <span id="earnGrowth" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>52W High</span>
-                        <span id="high52" class="value">--</span>
-                    </div>
-                    <div class="indicator-row">
-                        <span>52W Low</span>
-                        <span id="low52" class="value">--</span>
+                    <div id="competitorContainer" class="competitor-container">
+                        Loading competitors...
                     </div>
                 </div>
+            </section>
 
-                <div class="card">
-                    <h3>Technical Indicators</h3>
-                    <div class="indicator-row">
-                        <span>RSI (14)</span>
-                        <span id="rsiValue" class="value">--</span>
+            <!-- Important Dates -->
+            <section class="section">
+                <h2 class="section-title">📅 Important Dates</h2>
+                <div class="grid-container-3">
+                    <div class="card date-card">
+                        <h3>Next Earnings</h3>
+                        <div class="date-value" id="earningsDate">--</div>
                     </div>
-                    <div class="indicator-row">
-                        <span>MACD</span>
-                        <span id="macdValue" class="value">--</span>
+                    <div class="card date-card">
+                        <h3>Ex-Dividend Date</h3>
+                        <div class="date-value" id="exDivDate">--</div>
                     </div>
-                    <div class="indicator-row">
-                        <span>SMA (50)</span>
-                        <span id="sma50Value" class="value">--</span>
+                    <div class="card date-card">
+                        <h3>Analysis Date</h3>
+                        <div class="date-value" id="analysisDate">--</div>
                     </div>
                 </div>
-            </div>
-
-            <div class="card mb-2">
-                <h3>Investment Thesis & Conclusion</h3>
-                <div class="thesis-content" id="investmentThesis">
-                    Loading analysis...
-                </div>
-            </div>
-
-            <div class="card mb-2">
-                <h3>Recent News & Sentiment</h3>
-                <div id="newsContainer" class="news-container">
-                    Loading news...
-                </div>
-            </div>
-
-            <div class="card mb-2">
-                <h3>Competitor Comparison</h3>
-                <div id="competitorContainer" class="competitor-container">
-                    Loading competitors...
-                </div>
-            </div>
-
-            <div class="chart-container card">
-                <canvas id="stockChart"></canvas>
-            </div>
+            </section>
         </main>
 
         <div id="loading" class="hidden">
