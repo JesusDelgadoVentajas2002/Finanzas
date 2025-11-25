@@ -17,7 +17,10 @@
         <header>
             <div class="logo">InvestAI</div>
             <div class="search-container">
-                <input type="text" id="tickerInput" placeholder="Enter Ticker (e.g., AAPL)...">
+                <div class="search-wrapper">
+                    <input type="text" id="tickerInput" placeholder="Enter Ticker (e.g., AAPL)..." autocomplete="off">
+                    <div id="autocompleteDropdown" class="autocomplete-dropdown hidden"></div>
+                </div>
                 <button id="searchBtn">Analyze</button>
             </div>
         </header>
@@ -46,7 +49,6 @@
             </div>
 
             <div class="grid-container-3">
-                <!-- Valuation -->
                 <div class="card">
                     <h3>Valuation</h3>
                     <div class="indicator-row">
@@ -63,7 +65,6 @@
                     </div>
                 </div>
 
-                <!-- Profitability -->
                 <div class="card">
                     <h3>Profitability</h3>
                     <div class="indicator-row">
@@ -80,7 +81,6 @@
                     </div>
                 </div>
 
-                <!-- Financial Health -->
                 <div class="card">
                     <h3>Financial Health</h3>
                     <div class="indicator-row">
@@ -99,7 +99,6 @@
             </div>
 
             <div class="grid-container">
-                <!-- Growth & Market -->
                 <div class="card">
                     <h3>Growth & Market</h3>
                     <div class="indicator-row">
@@ -120,7 +119,6 @@
                     </div>
                 </div>
 
-                <!-- Technicals -->
                 <div class="card">
                     <h3>Technical Indicators</h3>
                     <div class="indicator-row">
@@ -142,6 +140,20 @@
                 <h3>Investment Thesis & Conclusion</h3>
                 <div class="thesis-content" id="investmentThesis">
                     Loading analysis...
+                </div>
+            </div>
+
+            <div class="card mb-2">
+                <h3>Recent News & Sentiment</h3>
+                <div id="newsContainer" class="news-container">
+                    Loading news...
+                </div>
+            </div>
+
+            <div class="card mb-2">
+                <h3>Competitor Comparison</h3>
+                <div id="competitorContainer" class="competitor-container">
+                    Loading competitors...
                 </div>
             </div>
 

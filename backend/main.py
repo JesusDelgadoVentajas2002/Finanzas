@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 import os
+from textblob import TextBlob
 
 # ... imports ...
 
@@ -29,6 +30,62 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 @app.get("/")
 async def read_root():
     return FileResponse(os.path.join(static_dir, 'index.html'))
+
+# Popular tickers for autocomplete (S&P 500 subset + common stocks)
+POPULAR_TICKERS = [
+    {"symbol": "AAPL", "name": "Apple Inc."},
+    {"symbol": "MSFT", "name": "Microsoft Corporation"},
+    {"symbol": "GOOGL", "name": "Alphabet Inc."},
+    {"symbol": "AMZN", "name": "Amazon.com Inc."},
+    {"symbol": "TSLA", "name": "Tesla Inc."},
+    {"symbol": "META", "name": "Meta Platforms Inc."},
+    {"symbol": "NVDA", "name": "NVIDIA Corporation"},
+    {"symbol": "JPM", "name": "JPMorgan Chase & Co."},
+    {"symbol": "V", "name": "Visa Inc."},
+    {"symbol": "WMT", "name": "Walmart Inc."},
+    {"symbol": "JNJ", "name": "Johnson & Johnson"},
+    {"symbol": "PG", "name": "Procter & Gamble Co."},
+    {"symbol": "MA", "name": "Mastercard Inc."},
+    {"symbol": "HD", "name": "Home Depot Inc."},
+    {"symbol": "DIS", "name": "Walt Disney Co."},
+    {"symbol": "BAC", "name": "Bank of America Corp."},
+    {"symbol": "NFLX", "name": "Netflix Inc."},
+    {"symbol": "KO", "name": "Coca-Cola Co."},
+    {"symbol": "PEP", "name": "PepsiCo Inc."},
+    {"symbol": "INTC", "name": "Intel Corporation"},
+    {"symbol": "AMD", "name": "Advanced Micro Devices"},
+    {"symbol": "PLUG", "name": "Plug Power Inc."},
+    {"symbol": "NIO", "name": "NIO Inc."},
+    {"symbol": "HIVE", "name": "HIVE Digital Technologies"},
+]
+
+@app.get("/api/autocomplete")
+def autocomplete(q: str):
+    """Autocomplete ticker search"""
+    if not q or len(q) < 1:
+        return []
+    
+    q_lower = q.lower()
+    matches = [
+        ticker for ticker in POPULAR_TICKERS
+        if q_lower in ticker["symbol"].lower() or q_lower in ticker["name"].lower()
+    ]
+    return matches[:10]  # Return top 10 matches
+
+def analyze_sentiment(text):
+    """Analyze sentiment of text using TextBlob"""
+    try:
+        blob = TextBlob(text)
+        polarity = blob.sentiment.polarity  # -1 (negative) to 1 (positive)
+        
+        if polarity > 0.1:
+            return {"score": polarity, "label": "Positive"}
+        elif polarity < -0.1:
+            return {"score": polarity, "label": "Negative"}
+        else:
+            return {"score": polarity, "label": "Neutral"}
+    except:
+        return {"score": 0, "label": "Neutral"}
 
 @app.get("/api/analyze/{ticker}")
 def analyze_stock(ticker: str):
@@ -187,6 +244,79 @@ def analyze_stock(ticker: str):
             thesis.append("It might be a good time to take profits or wait for a pullback.")
 
         conclusion_text = "".join(thesis)
+        
+        
+        # --- News & Sentiment Analysis ---
+        news_items = []
+        try:
+            # yfinance news is accessed differently
+            news_data = stock.news if stock.news else []
+            
+            for article in news_data[:5]:  # Get first 5 articles
+                # yfinance news has nested structure: article['content']['title']
+                content = article.get('content')
+                
+                # Skip if content is None
+                if not content:
+                    continue
+                
+                title = content.get('title', 'No title available')
+                publisher = content.get('provider', {}).get('displayName', 'Unknown')
+                link = content.get('clickThroughUrl', {}).get('url') or content.get('canonicalUrl', {}).get('url', '#')
+                pub_date = content.get('pubDate', 0)
+                
+                sentiment = analyze_sentiment(title)
+                news_items.append({
+                    "title": title,
+                    "publisher": publisher,
+                    "link": link,
+                    "published": pub_date,
+                    "sentiment": sentiment
+                })
+        except Exception as e:
+            # Silently continue if news fails
+            pass
+        
+        # --- Competitor Analysis ---
+        competitors = []
+        try:
+            # Get a few tickers from the same sector (simplified approach)
+            # In production, you'd use a proper screener or database
+            sector_tickers = {
+                "Technology": ["AAPL", "MSFT", "GOOGL", "META", "NVDA"],
+                "Consumer Cyclical": ["AMZN", "TSLA", "NKE", "HD", "MCD"],
+                "Consumer Defensive": ["KO", "PEP", "WMT", "PG", "COST"],
+                "Financial Services": ["JPM", "BAC", "WFC", "GS", "MS"],
+                "Financial": ["JPM", "BAC", "WFC", "GS", "MS"],
+                "Healthcare": ["JNJ", "UNH", "PFE", "ABBV", "TMO"],
+                "Energy": ["XOM", "CVX", "COP", "SLB", "EOG"],
+                "Industrials": ["BA", "CAT", "GE", "UPS", "HON"],
+                "Communication Services": ["GOOGL", "META", "DIS", "NFLX", "T"],
+                "Utilities": ["NEE", "DUK", "SO", "D", "AEP"],
+                "Real Estate": ["AMT", "PLD", "CCI", "EQIX", "PSA"],
+                "Basic Materials": ["LIN", "APD", "SHW", "ECL", "NEM"],
+            }
+            
+            potential_competitors = sector_tickers.get(sector, [])
+            # Remove current ticker from list
+            potential_competitors = [t for t in potential_competitors if t.upper() != ticker.upper()][:3]
+            
+            for comp_ticker in potential_competitors:
+                try:
+                    comp_stock = yf.Ticker(comp_ticker)
+                    comp_info = comp_stock.info
+                    competitors.append({
+                        "ticker": comp_ticker,
+                        "name": comp_info.get('longName', comp_ticker),
+                        "pe_ratio": comp_info.get('trailingPE'),
+                        "profit_margin": comp_info.get('profitMargins'),
+                        "roe": comp_info.get('returnOnEquity'),
+                        "market_cap": comp_info.get('marketCap')
+                    })
+                except Exception as e:
+                    continue
+        except Exception as e:
+            pass
             
         return {
             "ticker": ticker.upper(),
@@ -226,7 +356,9 @@ def analyze_stock(ticker: str):
                 "score": score,
                 "reasons": reasons,
                 "conclusion": conclusion_text
-            }
+            },
+            "news": news_items,
+            "competitors": competitors
         }
         
     except Exception as e:

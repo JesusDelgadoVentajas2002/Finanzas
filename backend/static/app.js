@@ -4,12 +4,66 @@ const dashboard = document.getElementById('dashboard');
 const loading = document.getElementById('loading');
 const errorDiv = document.getElementById('error');
 const errorMessage = document.getElementById('errorMessage');
+const autocompleteDropdown = document.getElementById('autocompleteDropdown');
 
 let stockChart = null;
+let debounceTimer;
 
 searchBtn.addEventListener('click', handleSearch);
 tickerInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') handleSearch();
+    if (e.key === 'Enter') {
+        autocompleteDropdown.classList.add('hidden');
+        handleSearch();
+    }
+});
+
+// Autocomplete
+tickerInput.addEventListener('input', (e) => {
+    clearTimeout(debounceTimer);
+    const query = e.target.value.trim();
+
+    if (query.length < 1) {
+        autocompleteDropdown.classList.add('hidden');
+        return;
+    }
+
+    debounceTimer = setTimeout(async () => {
+        try {
+            const res = await fetch(`/api/autocomplete?q=${query}`);
+            const matches = await res.json();
+
+            if (matches.length === 0) {
+                autocompleteDropdown.classList.add('hidden');
+                return;
+            }
+
+            autocompleteDropdown.innerHTML = matches.map(m => `
+                <div class="autocomplete-item" data-symbol="${m.symbol}">
+                    <span class="autocomplete-symbol">${m.symbol}</span>
+                    <span class="autocomplete-name">${m.name}</span>
+                </div>
+            `).join('');
+
+            autocompleteDropdown.classList.remove('hidden');
+
+            autocompleteDropdown.querySelectorAll('.autocomplete-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    tickerInput.value = item.dataset.symbol;
+                    autocompleteDropdown.classList.add('hidden');
+                    handleSearch();
+                });
+            });
+        } catch (err) {
+            console.error('Autocomplete error:', err);
+        }
+    }, 300);
+});
+
+// Close autocomplete when clicking outside
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrapper')) {
+        autocompleteDropdown.classList.add('hidden');
+    }
 });
 
 async function handleSearch() {
@@ -51,7 +105,7 @@ function renderDashboard(data) {
     // Recommendation
     const badge = document.getElementById('recommendationBadge');
     badge.textContent = data.analysis.recommendation;
-    badge.className = 'recommendation-badge'; // Reset
+    badge.className = 'recommendation-badge';
 
     const rec = data.analysis.recommendation;
     if (rec.includes('BUY')) badge.classList.add('rec-buy');
@@ -94,9 +148,57 @@ function renderDashboard(data) {
     document.getElementById('sma50Value').textContent = data.indicators.sma_50 || 'N/A';
 
     // Conclusion / Thesis
-    // Convert markdown-style bolding to HTML bold tags for simple rendering
     let thesisHtml = data.analysis.conclusion.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     document.getElementById('investmentThesis').innerHTML = thesisHtml;
+
+    // News
+    const newsContainer = document.getElementById('newsContainer');
+    if (data.news && data.news.length > 0) {
+        newsContainer.innerHTML = data.news.map(item => `
+            <div class="news-item">
+                <div class="news-header">
+                    <span class="news-title">${item.title}</span>
+                    <span class="sentiment-badge sentiment-${item.sentiment.label.toLowerCase()}">${item.sentiment.label}</span>
+                </div>
+                <span class="news-publisher">${item.publisher}</span>
+            </div>
+        `).join('');
+    } else {
+        newsContainer.innerHTML = '<p style="color: var(--text-secondary);">No recent news available.</p>';
+    }
+
+    // Competitors
+    const compContainer = document.getElementById('competitorContainer');
+    if (data.competitors && data.competitors.length > 0) {
+        compContainer.innerHTML = `
+            <table class="competitor-table">
+                <thead>
+                    <tr>
+                        <th>Ticker</th>
+                        <th>Name</th>
+                        <th>P/E</th>
+                        <th>ROE</th>
+                        <th>Profit Margin</th>
+                        <th>Market Cap</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.competitors.map(c => `
+                        <tr>
+                            <td class="comp-ticker">${c.ticker}</td>
+                            <td>${c.name}</td>
+                            <td>${c.pe_ratio ? c.pe_ratio.toFixed(2) : 'N/A'}</td>
+                            <td>${c.roe ? (c.roe * 100).toFixed(2) + '%' : 'N/A'}</td>
+                            <td>${c.profit_margin ? (c.profit_margin * 100).toFixed(2) + '%' : 'N/A'}</td>
+                            <td>${fmtNum(c.market_cap)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    } else {
+        compContainer.innerHTML = '<p style="color: var(--text-secondary);">No competitors found for this sector.</p>';
+    }
 
     renderChart(data);
 }
@@ -108,7 +210,6 @@ function renderChart(data) {
         stockChart.destroy();
     }
 
-    // Visualizing Price vs SMAs
     stockChart = new Chart(ctx, {
         type: 'bar',
         data: {
