@@ -54,52 +54,178 @@ def analyze_stock(ticker: str):
         rsi = 100 - (100 / (1 + rs))
         current_rsi = rsi.iloc[-1]
         
-        # 2. SMA (Simple Moving Average) - 50 and 200 days
+        # 2. SMA (Simple Moving Average)
         sma_50 = hist['Close'].rolling(window=50).mean().iloc[-1]
         sma_200 = hist['Close'].rolling(window=200).mean().iloc[-1]
+
+        # 3. MACD (Moving Average Convergence Divergence)
+        ema_12 = hist['Close'].ewm(span=12, adjust=False).mean()
+        ema_26 = hist['Close'].ewm(span=26, adjust=False).mean()
+        macd_line = ema_12 - ema_26
+        signal_line = macd_line.ewm(span=9, adjust=False).mean()
+        current_macd = macd_line.iloc[-1]
+        current_signal = signal_line.iloc[-1]
         
+        # --- Fundamental Data (Deep Dive) ---
+        # Profile
+        sector = info.get('sector', 'Unknown')
+        industry = info.get('industry', 'Unknown')
+        summary = info.get('longBusinessSummary', 'No summary available.')
+        
+        # Valuation
+        pe_ratio = info.get('trailingPE')
+        forward_pe = info.get('forwardPE')
+        market_cap = info.get('marketCap')
+        
+        # Profitability
+        profit_margin = info.get('profitMargins')
+        roe = info.get('returnOnEquity')
+        ebitda_margins = info.get('ebitdaMargins')
+        
+        # Financial Health
+        debt_to_equity = info.get('debtToEquity')
+        current_ratio = info.get('currentRatio')
+        free_cash_flow = info.get('freeCashflow')
+        
+        # Growth
+        revenue_growth = info.get('revenueGrowth')
+        earnings_growth = info.get('earningsGrowth')
+        
+        # Market Data
+        volume = info.get('volume')
+        high_52w = info.get('fiftyTwoWeekHigh')
+        low_52w = info.get('fiftyTwoWeekLow')
+
         # --- Decision Logic ---
         score = 0
         reasons = []
         
         # RSI Logic
-        if current_rsi < 30:
-            score += 1
-            reasons.append("RSI indicates oversold (Buy signal)")
-        elif current_rsi > 70:
-            score -= 1
-            reasons.append("RSI indicates overbought (Sell signal)")
+        if current_rsi < 35:
+            score += 1.5
+            reasons.append(f"RSI is low ({current_rsi:.1f}) - Potential Oversold/Buy")
+        elif current_rsi > 65:
+            score -= 1.5
+            reasons.append(f"RSI is high ({current_rsi:.1f}) - Potential Overbought/Sell")
             
         # SMA Logic
         if current_price > sma_50:
-            score += 0.5
-            reasons.append("Price above 50-day SMA (Bullish)")
+            score += 1
+            reasons.append("Price above 50-day SMA (Bullish Trend)")
         else:
-            score -= 0.5
-            reasons.append("Price below 50-day SMA (Bearish)")
-            
+            score -= 1
+            reasons.append("Price below 50-day SMA (Bearish Trend)")
+
+        # MACD Logic
+        if current_macd > current_signal:
+            score += 1.5
+            reasons.append("MACD above Signal Line (Bullish Momentum)")
+        else:
+            score -= 1.5
+            reasons.append("MACD below Signal Line (Bearish Momentum)")
+
+        # Fundamental Logic (P/E Check)
+        if pe_ratio:
+            if pe_ratio < 15:
+                score += 1
+                reasons.append(f"Low P/E Ratio ({pe_ratio:.1f}) - Undervalued?")
+            elif pe_ratio > 50:
+                score -= 0.5
+                reasons.append(f"High P/E Ratio ({pe_ratio:.1f}) - Growth priced in?")
+        
+        # Profitability Logic
+        if profit_margin and profit_margin > 0.20:
+            score += 0.5
+            reasons.append(f"High Profit Margins ({profit_margin:.1%})")
+        
+        # Growth Logic
+        if revenue_growth and revenue_growth > 0.15:
+            score += 0.5
+            reasons.append(f"Strong Revenue Growth ({revenue_growth:.1%})")
+
         # Recommendation
-        if score >= 1:
+        if score >= 2.5:
+            recommendation = "STRONG BUY"
+        elif score >= 0.5:
             recommendation = "BUY"
-        elif score <= -1:
+        elif score <= -2.5:
+            recommendation = "STRONG SELL"
+        elif score <= -0.5:
             recommendation = "SELL"
         else:
             recommendation = "HOLD"
+            
+        # --- Narrative Generation ---
+        thesis = []
+        thesis.append(f"**Technical Outlook**: The stock is currently trading at ${current_price:.2f}. ")
+        if score > 0:
+            thesis.append("Technical indicators are generally positive, suggesting upward momentum. ")
+        else:
+            thesis.append("Technical indicators are showing weakness or consolidation. ")
+            
+        thesis.append(f"**Fundamental Context**: {ticker} operates in the {sector} sector. ")
+        if pe_ratio:
+            if pe_ratio < 20:
+                thesis.append("It appears to be valued attractively relative to earnings. ")
+            else:
+                thesis.append("It trades at a premium valuation, likely due to growth expectations. ")
+                
+        if profit_margin and profit_margin > 0.15:
+            thesis.append("The company is highly profitable, which provides a safety cushion. ")
+        elif profit_margin and profit_margin < 0:
+            thesis.append("However, the company is currently not profitable, which adds risk. ")
+            
+        if debt_to_equity and debt_to_equity > 150:
+            thesis.append("Investors should be cautious of the high debt levels. ")
+            
+        thesis.append(f"**Conclusion**: Based on the aggregate score of {score}, the model suggests a **{recommendation}**. ")
+        if recommendation == "HOLD":
+            thesis.append("Wait for a clearer signal before entering a position.")
+        elif "BUY" in recommendation:
+            thesis.append("The confluence of factors supports a long position, but ensure to set stop-losses.")
+        elif "SELL" in recommendation:
+            thesis.append("It might be a good time to take profits or wait for a pullback.")
+
+        conclusion_text = "".join(thesis)
             
         return {
             "ticker": ticker.upper(),
             "name": info.get('longName', ticker),
             "current_price": current_price,
             "currency": info.get('currency', 'USD'),
+            "profile": {
+                "sector": sector,
+                "industry": industry,
+                "summary": summary
+            },
+            "fundamentals": {
+                "market_cap": market_cap,
+                "pe_ratio": pe_ratio,
+                "forward_pe": forward_pe,
+                "profit_margin": profit_margin,
+                "roe": roe,
+                "ebitda_margins": ebitda_margins,
+                "debt_to_equity": debt_to_equity,
+                "current_ratio": current_ratio,
+                "free_cash_flow": free_cash_flow,
+                "revenue_growth": revenue_growth,
+                "earnings_growth": earnings_growth,
+                "volume": volume,
+                "high_52w": high_52w,
+                "low_52w": low_52w
+            },
             "indicators": {
                 "rsi": round(current_rsi, 2) if not np.isnan(current_rsi) else None,
                 "sma_50": round(sma_50, 2) if not np.isnan(sma_50) else None,
                 "sma_200": round(sma_200, 2) if not np.isnan(sma_200) else None,
+                "macd": round(current_macd, 2) if not np.isnan(current_macd) else None,
+                "macd_signal": round(current_signal, 2) if not np.isnan(current_signal) else None,
             },
             "analysis": {
                 "recommendation": recommendation,
                 "score": score,
-                "reasons": reasons
+                "reasons": reasons,
+                "conclusion": conclusion_text
             }
         }
         

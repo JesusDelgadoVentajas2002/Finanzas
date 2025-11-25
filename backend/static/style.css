@@ -38,7 +38,7 @@ header {
     align-items: center;
     margin-bottom: 3rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .logo {
@@ -56,7 +56,7 @@ header {
 
 input {
     background: var(--card-bg);
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     padding: 0.75rem 1rem;
     border-radius: 0.5rem;
     color: white;
@@ -118,9 +118,20 @@ button:hover {
     border: 2px solid currentColor;
 }
 
-.rec-buy { color: var(--success); box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
-.rec-sell { color: var(--danger); box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
-.rec-hold { color: var(--warning); box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
+.rec-buy {
+    color: var(--success);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+}
+
+.rec-sell {
+    color: var(--danger);
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+}
+
+.rec-hold {
+    color: var(--warning);
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+}
 
 .grid-container {
     display: grid;
@@ -133,7 +144,7 @@ button:hover {
     background: var(--card-bg);
     border-radius: 1rem;
     padding: 1.5rem;
-    border: 1px solid rgba(255,255,255,0.05);
+    border: 1px solid rgba(255, 255, 255, 0.05);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
@@ -167,7 +178,7 @@ button:hover {
     display: flex;
     justify-content: space-between;
     padding: 0.75rem 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .indicator-row:last-child {
@@ -184,6 +195,55 @@ button:hover {
     position: relative;
 }
 
+.grid-container-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.mb-2 {
+    margin-bottom: 2rem;
+}
+
+.sub-header {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.badge {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.badge-outline {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-secondary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+}
+
+.profile-section p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.thesis-content {
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: var(--text-primary);
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 0.5rem;
+    border-left: 4px solid var(--accent-color);
+}
+
 /* Loading & Error */
 #loading {
     text-align: center;
@@ -193,7 +253,7 @@ button:hover {
 .spinner {
     width: 40px;
     height: 40px;
-    border: 4px solid rgba(255,255,255,0.1);
+    border: 4px solid rgba(255, 255, 255, 0.1);
     border-left-color: var(--accent-color);
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -201,7 +261,9 @@ button:hover {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 #error {

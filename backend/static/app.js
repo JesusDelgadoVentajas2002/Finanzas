@@ -42,36 +42,61 @@ function renderDashboard(data) {
     document.getElementById('stockName').textContent = data.name;
     document.getElementById('stockPrice').textContent = `$${data.current_price.toFixed(2)}`;
     document.getElementById('stockCurrency').textContent = data.currency;
+    document.getElementById('stockSector').textContent = data.profile.sector;
+    document.getElementById('stockIndustry').textContent = data.profile.industry;
+
+    // Profile
+    document.getElementById('stockSummary').textContent = data.profile.summary;
 
     // Recommendation
     const badge = document.getElementById('recommendationBadge');
     badge.textContent = data.analysis.recommendation;
     badge.className = 'recommendation-badge'; // Reset
-    if (data.analysis.recommendation === 'BUY') badge.classList.add('rec-buy');
-    else if (data.analysis.recommendation === 'SELL') badge.classList.add('rec-sell');
+
+    const rec = data.analysis.recommendation;
+    if (rec.includes('BUY')) badge.classList.add('rec-buy');
+    else if (rec.includes('SELL')) badge.classList.add('rec-sell');
     else badge.classList.add('rec-hold');
 
-    // Score & Reasons
-    document.getElementById('analysisScore').textContent = data.analysis.score;
-    const reasonsList = document.getElementById('analysisReasons');
-    reasonsList.innerHTML = '';
-    data.analysis.reasons.forEach(reason => {
-        const li = document.createElement('li');
-        li.textContent = reason;
-        reasonsList.appendChild(li);
-    });
+    // Helper for formatting
+    const fmtNum = (num) => {
+        if (!num && num !== 0) return 'N/A';
+        if (num > 1e9) return (num / 1e9).toFixed(2) + 'B';
+        if (num > 1e6) return (num / 1e6).toFixed(2) + 'M';
+        return num.toLocaleString();
+    };
+    const fmtPct = (num) => num ? (num * 100).toFixed(2) + '%' : 'N/A';
+
+    // Valuation
+    document.getElementById('marketCap').textContent = fmtNum(data.fundamentals.market_cap);
+    document.getElementById('peRatio').textContent = data.fundamentals.pe_ratio ? data.fundamentals.pe_ratio.toFixed(2) : 'N/A';
+    document.getElementById('forwardPe').textContent = data.fundamentals.forward_pe ? data.fundamentals.forward_pe.toFixed(2) : 'N/A';
+
+    // Profitability
+    document.getElementById('profitMargin').textContent = fmtPct(data.fundamentals.profit_margin);
+    document.getElementById('roe').textContent = fmtPct(data.fundamentals.roe);
+    document.getElementById('ebitdaMargin').textContent = fmtPct(data.fundamentals.ebitda_margins);
+
+    // Financial Health
+    document.getElementById('debtToEquity').textContent = data.fundamentals.debt_to_equity ? data.fundamentals.debt_to_equity.toFixed(2) : 'N/A';
+    document.getElementById('currentRatio').textContent = data.fundamentals.current_ratio ? data.fundamentals.current_ratio.toFixed(2) : 'N/A';
+    document.getElementById('freeCashFlow').textContent = fmtNum(data.fundamentals.free_cash_flow);
+
+    // Growth & Market
+    document.getElementById('revGrowth').textContent = fmtPct(data.fundamentals.revenue_growth);
+    document.getElementById('earnGrowth').textContent = fmtPct(data.fundamentals.earnings_growth);
+    document.getElementById('high52').textContent = data.fundamentals.high_52w ? '$' + data.fundamentals.high_52w.toFixed(2) : 'N/A';
+    document.getElementById('low52').textContent = data.fundamentals.low_52w ? '$' + data.fundamentals.low_52w.toFixed(2) : 'N/A';
 
     // Indicators
     document.getElementById('rsiValue').textContent = data.indicators.rsi || 'N/A';
+    document.getElementById('macdValue').textContent = data.indicators.macd ? data.indicators.macd.toFixed(2) : 'N/A';
     document.getElementById('sma50Value').textContent = data.indicators.sma_50 || 'N/A';
-    document.getElementById('sma200Value').textContent = data.indicators.sma_200 || 'N/A';
 
-    // Chart (Mock data for now as API doesn't return full history yet, 
-    // but we can enhance API to return history or just show a placeholder/single point)
-    // For a real app, we'd want the API to return a small history array.
-    // Let's assume we might want to add that later. For now, I'll just render a simple bar chart of the indicators vs price or something, 
-    // OR better, let's update the API to return history.
-    // Actually, let's just show the indicators in the chart for now to keep it simple without changing backend again immediately.
+    // Conclusion / Thesis
+    // Convert markdown-style bolding to HTML bold tags for simple rendering
+    let thesisHtml = data.analysis.conclusion.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    document.getElementById('investmentThesis').innerHTML = thesisHtml;
 
     renderChart(data);
 }

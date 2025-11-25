@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +11,7 @@
     <link rel="stylesheet" href="/static/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
     <div class="app-container">
         <header>
@@ -28,19 +30,97 @@
                         <span id="stockPrice">$150.00</span>
                         <span id="stockCurrency">USD</span>
                     </div>
+                    <div class="sub-header">
+                        <span id="stockSector" class="badge">Technology</span>
+                        <span id="stockIndustry" class="badge-outline">Consumer Electronics</span>
+                    </div>
                 </div>
                 <div class="recommendation-badge" id="recommendationBadge">
                     HOLD
                 </div>
             </div>
 
-            <div class="grid-container">
+            <div class="profile-section card mb-2">
+                <h3>Company Profile</h3>
+                <p id="stockSummary">Loading profile...</p>
+            </div>
+
+            <div class="grid-container-3">
+                <!-- Valuation -->
                 <div class="card">
-                    <h3>Analysis Score</h3>
-                    <div class="score-display" id="analysisScore">0</div>
-                    <ul id="analysisReasons" class="reasons-list"></ul>
+                    <h3>Valuation</h3>
+                    <div class="indicator-row">
+                        <span>Market Cap</span>
+                        <span id="marketCap" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>Trailing P/E</span>
+                        <span id="peRatio" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>Forward P/E</span>
+                        <span id="forwardPe" class="value">--</span>
+                    </div>
                 </div>
-                
+
+                <!-- Profitability -->
+                <div class="card">
+                    <h3>Profitability</h3>
+                    <div class="indicator-row">
+                        <span>Profit Margin</span>
+                        <span id="profitMargin" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>ROE</span>
+                        <span id="roe" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>EBITDA Margin</span>
+                        <span id="ebitdaMargin" class="value">--</span>
+                    </div>
+                </div>
+
+                <!-- Financial Health -->
+                <div class="card">
+                    <h3>Financial Health</h3>
+                    <div class="indicator-row">
+                        <span>Debt/Equity</span>
+                        <span id="debtToEquity" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>Current Ratio</span>
+                        <span id="currentRatio" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>Free Cash Flow</span>
+                        <span id="freeCashFlow" class="value">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-container">
+                <!-- Growth & Market -->
+                <div class="card">
+                    <h3>Growth & Market</h3>
+                    <div class="indicator-row">
+                        <span>Revenue Growth</span>
+                        <span id="revGrowth" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>Earnings Growth</span>
+                        <span id="earnGrowth" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>52W High</span>
+                        <span id="high52" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>52W Low</span>
+                        <span id="low52" class="value">--</span>
+                    </div>
+                </div>
+
+                <!-- Technicals -->
                 <div class="card">
                     <h3>Technical Indicators</h3>
                     <div class="indicator-row">
@@ -48,13 +128,20 @@
                         <span id="rsiValue" class="value">--</span>
                     </div>
                     <div class="indicator-row">
+                        <span>MACD</span>
+                        <span id="macdValue" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
                         <span>SMA (50)</span>
                         <span id="sma50Value" class="value">--</span>
                     </div>
-                    <div class="indicator-row">
-                        <span>SMA (200)</span>
-                        <span id="sma200Value" class="value">--</span>
-                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-2">
+                <h3>Investment Thesis & Conclusion</h3>
+                <div class="thesis-content" id="investmentThesis">
+                    Loading analysis...
                 </div>
             </div>
 
@@ -75,4 +162,5 @@
 
     <script src="/static/app.js"></script>
 </body>
+
 </html>
