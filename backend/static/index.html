@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestAI - Smart Stock Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">InvestAI</div>
+            <div class="search-container">
+                <input type="text" id="tickerInput" placeholder="Enter Ticker (e.g., AAPL)...">
+                <button id="searchBtn">Analyze</button>
+            </div>
+        </header>
+
+        <main id="dashboard" class="hidden">
+            <div class="hero-section">
+                <div class="stock-header">
+                    <h1 id="stockName">Apple Inc.</h1>
+                    <div class="price-tag">
+                        <span id="stockPrice">$150.00</span>
+                        <span id="stockCurrency">USD</span>
+                    </div>
+                </div>
+                <div class="recommendation-badge" id="recommendationBadge">
+                    HOLD
+                </div>
+            </div>
+
+            <div class="grid-container">
+                <div class="card">
+                    <h3>Analysis Score</h3>
+                    <div class="score-display" id="analysisScore">0</div>
+                    <ul id="analysisReasons" class="reasons-list"></ul>
+                </div>
+                
+                <div class="card">
+                    <h3>Technical Indicators</h3>
+                    <div class="indicator-row">
+                        <span>RSI (14)</span>
+                        <span id="rsiValue" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>SMA (50)</span>
+                        <span id="sma50Value" class="value">--</span>
+                    </div>
+                    <div class="indicator-row">
+                        <span>SMA (200)</span>
+                        <span id="sma200Value" class="value">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container card">
+                <canvas id="stockChart"></canvas>
+            </div>
+        </main>
+
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <p>Analyzing market data...</p>
+        </div>
+
+        <div id="error" class="hidden">
+            <p id="errorMessage">Error fetching data.</p>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
